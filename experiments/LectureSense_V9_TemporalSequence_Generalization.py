@@ -10,13 +10,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 for p in (ROOT, SRC):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-V8_PATH = ROOT / "LectureSense_V8_TrainValidateTest.py"
+V8_PATH = Path(__file__).resolve().with_name("LectureSense_V8_TrainValidateTest.py")
 if not V8_PATH.exists():
     raise FileNotFoundError(
         f"Required backbone file not found: {V8_PATH}\n"

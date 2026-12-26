@@ -12,13 +12,13 @@ import cv2
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 for p in (ROOT, SRC):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-V8_PATH = ROOT / "LectureSense_V8_TrainValidateTest.py"
+V8_PATH = Path(__file__).resolve().with_name("LectureSense_V8_TrainValidateTest.py")
 V7_PATH = ROOT / "LectureSense_V7_FullDevelopment_GatedFusion.py"
 if not V8_PATH.exists():
     raise FileNotFoundError(

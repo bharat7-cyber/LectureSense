@@ -7,7 +7,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 for p in (ROOT, SRC):
     if str(p) not in sys.path:
@@ -318,7 +318,7 @@ def save_bundle(model,mean,std,internal):
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--mode',choices=['train','validate','test'],default='train'); ap.add_argument('--only',default=None); args=ap.parse_args()
-    print('='*78); print('LECTURESENSE V5 — CANDIDATE-LEVEL LEARNED FUSION V5'); print('='*78); print('Device:',DEVICE); print('GPU:',torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')
+    print('='*78); print('LECTURESENSE V5 — CANDIDATE-LEVEL LEARNED FUSION V4'); print('='*78); print('Device:',DEVICE); print('GPU:',torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')
     if args.mode=='train':
         lectures=[args.only] if args.only else TRAIN
         data=[]
@@ -336,16 +336,7 @@ def main():
         print('Validation/test were not used.')
     else:
         if not MODEL_PATH.exists(): raise FileNotFoundError(f'{MODEL_PATH} not found. Run --mode train first.')
-        ck=torch.load(
-            MODEL_PATH,
-            map_location=DEVICE,
-            weights_only=False,
-        )
-        mean=np.asarray(ck['mean'],np.float32)
-        std=np.asarray(ck['std'],np.float32)
-        model=Reranker(int(ck['input_dim'])).to(DEVICE)
-        model.load_state_dict(ck['state_dict'])
-        model.eval()
+        ck=torch.load(MODEL_PATH,map_location=DEVICE); mean=np.asarray(ck['mean'],np.float32); std=np.asarray(ck['std'],np.float32); model=Reranker(int(ck['input_dim'])).to(DEVICE); model.load_state_dict(ck['state_dict']); model.eval()
         lectures=VAL if args.mode=='validate' else TEST
         rows=[]
         for l in lectures:

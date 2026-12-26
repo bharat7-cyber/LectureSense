@@ -56,7 +56,7 @@ import pandas as pd
 # PATHS / IMPORTS  (src must be on sys.path BEFORE project imports)
 # ============================================================
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 for _p in (ROOT, SRC):
     if str(_p) not in sys.path:

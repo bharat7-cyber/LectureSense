@@ -5,13 +5,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 for p in (ROOT, SRC):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-V10_PATH = ROOT / 'LectureSense_V10_BoundaryFirst_Alignment.py'
+V10_PATH = Path(__file__).resolve().with_name('LectureSense_V10_BoundaryFirst_Alignment.py')
 if not V10_PATH.exists():
     raise FileNotFoundError(f'Missing {V10_PATH}')
 

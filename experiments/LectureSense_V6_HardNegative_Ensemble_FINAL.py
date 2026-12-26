@@ -33,7 +33,7 @@ import torch.nn.functional as F
 #   It does not guarantee 95%; it reports measured performance.
 # ============================================================
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 for p in (ROOT, SRC):
     if str(p) not in sys.path:
