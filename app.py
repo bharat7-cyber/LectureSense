@@ -23,7 +23,9 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
+import uuid
 from collections import Counter
 from pathlib import Path
 import gc
@@ -84,7 +86,10 @@ _INFERENCE_SCRIPT = _BASE_DIR / "LectureSense_V11_Inference.py"
 _TUNED_CONFIG_PATH = _BASE_DIR / "checkpoints" / "v4_2_decoder_tuned_config.json"
 _CHECKPOINT_PATH = _BASE_DIR / "checkpoints" / "temporal_v4_best_model.pt"
 
-_RUN_DIR = _BASE_DIR / "runs" / "session"
+# One folder per browser session, so visitors never see or overwrite each other's files.
+if "run_id" not in st.session_state:
+    st.session_state.run_id = uuid.uuid4().hex
+_RUN_DIR = _BASE_DIR / "runs" / st.session_state.run_id
 _TIMELINE_PATH = _RUN_DIR / "timeline.json"
 _SLIDES_DIR = _RUN_DIR / "rendered_slides"
 _UPLOAD_DIR = _RUN_DIR / "uploads"
@@ -1933,22 +1938,29 @@ def _load_whisper_pipeline():
     Load faster-whisper using NVIDIA CUDA GPU.
     """
     # Register CUDA libraries before importing CTranslate2.
-    _register_nvidia_dll_directories()
+    try:
+        _register_nvidia_dll_directories()
+    except RuntimeError:
+        pass  # no NVIDIA libraries installed
 
+    import ctranslate2
     from faster_whisper import (
         WhisperModel,
         BatchedInferencePipeline
     )
 
+    device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
+    compute_type = _WHISPER_GPU_COMPUTE_TYPE if device == "cuda" else _WHISPER_CPU_COMPUTE_TYPE
+
     model = WhisperModel(
         _WHISPER_MODEL_SIZE,
-        device="cuda",
-        compute_type=_WHISPER_GPU_COMPUTE_TYPE
+        device=device,
+        compute_type=compute_type
     )
 
     pipeline = BatchedInferencePipeline(model=model)
 
-    return pipeline, "cuda"
+    return pipeline, device
 
 
 
@@ -2152,7 +2164,37 @@ def _render_processing(ph, active: int, meta: str = "", fraction=None):
     )
 
 
+@st.cache_resource(show_spinner=False)
+def _processing_lock():
+    return threading.Lock()
+
+
+def _remove_old_runs(max_age_s: int = 6 * 3600):
+    """Delete old session folders so the disk does not fill up."""
+    runs = _BASE_DIR / "runs"
+    if not runs.is_dir():
+        return
+    for folder in runs.iterdir():
+        if (folder.is_dir() and folder != _RUN_DIR and len(folder.name) == 32
+                and time.time() - folder.stat().st_mtime > max_age_s):
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def _process_upload(pdf_file, video_file):
+    """Process one lecture at a time: free hosts have little memory."""
+    lock = _processing_lock()
+    if not lock.acquire(blocking=False):
+        st.session_state.error = "Another lecture is being processed. Please try again in a few minutes."
+        st.session_state.error_details = None
+        return
+    try:
+        _remove_old_runs()
+        _run_upload_pipeline(pdf_file, video_file)
+    finally:
+        lock.release()
+
+
+def _run_upload_pipeline(pdf_file, video_file):
     """Full pipeline for a fresh upload. Sets session state; caller reruns."""
     st.session_state.error = None
     st.session_state.error_details = None
