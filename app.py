@@ -2260,6 +2260,10 @@ def _run_upload_pipeline(pdf_file, video_file):
         ph.empty()
         return
 
+    # Free the speech model before alignment loads its own models.
+    _load_whisper_pipeline.clear()
+    gc.collect()
+
     # ---- Step 3: alignment ----
     def _on_tick(elapsed):
         _render_processing(ph, 2, f"{_clock(elapsed)} elapsed")
